@@ -10,8 +10,9 @@ import net.minecraft.util.Formatting;
 import net.minecraft.world.GameMode;
 import net.xexplotion.offline_players.PlayerListPacketAccess;
 
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class PlayerUtil {
     public static void addOrUpdateFakePlayer(ServerWorld world, String username, UUID playerUUID, int secondsAgo) {
@@ -106,5 +107,30 @@ public class PlayerUtil {
         }
 
         return sb.toString().trim();
+    }
+
+    public static int parseToSeconds(String input) {
+        Map<String, Integer> unitSeconds = Map.of(
+                "y", 365 * 24 * 60 * 60,
+                "yr", 365 * 24 * 60 * 60,
+                "mo", 30 * 24 * 60 * 60,
+                "w", 7 * 24 * 60 * 60,
+                "d", 24 * 60 * 60,
+                "h", 60 * 60,
+                "m", 60,
+                "s", 1
+        );
+
+        Pattern pattern = Pattern.compile("(\\d+)\\s*(y|yr|mo|w|d|h|m|s)");
+        Matcher matcher = pattern.matcher(input);
+
+
+        return input.toLowerCase(Locale.ROOT) == "never" ? Integer.MAX_VALUE : matcher.results()
+                .mapToInt(match -> {
+                    int value = Integer.parseInt(match.group(1));
+                    String unit = match.group(2);
+                    return value * unitSeconds.getOrDefault(unit, 0);
+                })
+                .sum();
     }
 }

@@ -10,8 +10,10 @@ import net.minecraft.server.network.ConnectedClientData;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.xexplotion.offline_players.OfflinePlayers;
+import net.xexplotion.offline_players.OfflinePlayersConfig;
 import net.xexplotion.offline_players.StateSaverAndLoader;
 import net.xexplotion.offline_players.player.PlayerUtil;
+import net.xexplotion.x_explotion_utils.config.ConfigManager;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -42,6 +44,7 @@ public abstract class PlayerManagerMixin {
     @Inject(method = "onPlayerConnect", at = @At("HEAD"))
     private void connect(ClientConnection connection, ServerPlayerEntity player, ConnectedClientData clientData, CallbackInfo ci) {
 //        if(player.)
+//        if(true)return;
         ServerPlayerEntity offlinePlayer = getPlayer(player.getDisplayName().getString());
 
         if(offlinePlayer == null) {
@@ -59,12 +62,20 @@ public abstract class PlayerManagerMixin {
 
     @Inject(method = "onPlayerConnect", at = @At("TAIL"))
     private void postConnect(ClientConnection connection, ServerPlayerEntity player, ConnectedClientData clientData, CallbackInfo ci) {
+//        if(true)return;
         StateSaverAndLoader serverState = StateSaverAndLoader.get(player.getServerWorld());
 
-        this.sendToAll(new PlayerListHeaderS2CPacket(
-                Text.literal("Players online: " + player.getServerWorld().getPlayers().size()),
-                Text.literal("")
-        ));
+        if(ConfigManager.getConfig(OfflinePlayersConfig.class) != null) {
+            if(ConfigManager.getConfig(OfflinePlayersConfig.class).showPlayerCount) this.sendToAll(new PlayerListHeaderS2CPacket(
+                    Text.literal("Players online: " + player.getServerWorld().getPlayers().size()),
+                    Text.literal("")
+            ));
+        } else {
+            this.sendToAll(new PlayerListHeaderS2CPacket(
+                    Text.literal("Players online: " + player.getServerWorld().getPlayers().size()),
+                    Text.literal("")
+            ));
+        }
 
         for (UUID offlinePlayerUUID : serverState.logoutTimes.keySet()) {
             long logoutTime = serverState.getLogoutTime(offlinePlayerUUID);

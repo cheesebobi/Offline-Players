@@ -6,9 +6,12 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.xexplotion.offline_players.player.PlayerUtil;
+import net.xexplotion.x_explotion_utils.X_explotionUtils;
+import net.xexplotion.x_explotion_utils.config.ConfigManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Spliterator;
 import java.util.UUID;
 
 public class OfflinePlayers implements ModInitializer {
@@ -24,6 +27,16 @@ public class OfflinePlayers implements ModInitializer {
 		// This code runs as soon as Minecraft is in a mod-load-ready state.
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
+
+//		X_explotionUtils.Initialize();
+
+		ConfigManager.registerConfig(OfflinePlayersConfig.class);
+
+		ConfigManager.initializeConfigs();
+
+
+
+		//
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			ServerContext.SERVER = server;
 		});
@@ -49,6 +62,19 @@ public class OfflinePlayers implements ModInitializer {
                                 (int) secondsAgo
                         );
 					}
+
+					if(ConfigManager.getConfig(OfflinePlayersConfig.class) != null) {
+						if ((int) secondsAgo >= PlayerUtil.parseToSeconds(ConfigManager.getConfig(OfflinePlayersConfig.class).maxLogoutTime)) {
+							state.logoutTimes.remove(offlinePlayerUUID);
+							PlayerUtil.addOrUpdateFakePlayer(
+									server.getOverworld(),
+									state.uuidToUsername.get(offlinePlayerUUID),
+									offlinePlayerUUID,
+									(int) secondsAgo
+							);
+						}
+					}
+
 				}
 			}
 		});
@@ -66,6 +92,8 @@ public class OfflinePlayers implements ModInitializer {
 
 
 	public static boolean shouldUpdateLogoutTime(int seconds) {
+//		if(seconds)
+
 		if (seconds <= 0) return false;
 		if (seconds <= 10) return true;
 		if (seconds <= 40 && seconds % 10 == 0) return true;
